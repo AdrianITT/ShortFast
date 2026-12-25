@@ -2,7 +2,7 @@
 import sys
 import threading
 
-from .archivos import GestorArchivos
+from .archivos import CATEGORIAS_LARGO, GestorArchivos
 from .biblioteca import BibliotecaMusica
 from .cliente_api import ClienteApi
 from .clonador import ClienteClonador
@@ -15,7 +15,7 @@ from .tts import ClienteKokoro
 from .voces import GeneradorVoces
 
 
-def construir_interfaces(config, servicio):
+def construir_interfaces(config, servicio, servicio_largo=None):
     activas = []
     for nombre, cfg in config.interfaces.items():
         if not cfg.habilitada:
@@ -23,8 +23,19 @@ def construir_interfaces(config, servicio):
         if nombre not in DISPONIBLES:
             print(f"⚠ La interfaz '{nombre}' está habilitada pero aún no existe; se omite.")
             continue
-        activas.append(DISPONIBLES[nombre](servicio, cfg.opciones))
+        activas.append(DISPONIBLES[nombre](servicio, cfg.opciones, servicio_largo))
     return activas
+
+
+def construir_servicio_largo(config, clientes):
+    """El mismo ServicioProyectos, pero contra /largo/* de la API y la carpeta de los videos largos."""
+    carpeta = config.carpeta_proyectos_largos
+    motores_voz = {nombre: GeneradorVoces(clientes[nombre], carpeta, voz)
+                   for nombre, (_, voz) in config.servicios_tts.items()}
+    return ServicioProyectos(ClienteApi(config.api_url + "/largo"), config.carpeta_descargas, carpeta,
+                             next(iter(motores_voz.values())), GestorArchivos(carpeta, CATEGORIAS_LARGO),
+                             GestorGuia(carpeta, "guia.json"), BibliotecaMusica(config.carpeta_musica_biblioteca),
+                             CortadorVoz(carpeta), motores_voz, clientes.get(SERVICIO_CLONADOR))
 
 
 def main():
@@ -41,7 +52,8 @@ def main():
     servicio = ServicioProyectos(ClienteApi(config.api_url), config.carpeta_descargas,
                               config.carpeta_proyectos, voces, archivos, guia, biblioteca,
                               CortadorVoz(config.carpeta_proyectos), motores_voz, clientes.get(SERVICIO_CLONADOR))
-    activas = construir_interfaces(config, servicio)
+    servicio_largo = construir_servicio_largo(config, clientes)
+    activas = construir_interfaces(config, servicio, servicio_largo)
     if not activas:
         sys.exit("No hay ninguna interfaz habilitada. Revisa panel.json.")
 

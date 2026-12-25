@@ -2,7 +2,7 @@
 {% block titulo %}{{ nombre }} · Panel ffmpeg-api{% endblock %}
 {% block contenido %}
   {% if not error %}
-    {% set hechos = [revision.imagenes and revision.musica, revision.voces, revision.tiene_guia, False] %}
+    {% set hechos = [(revision.imagenes or revision.clips) and revision.musica, revision.voces, revision.tiene_guia, False] %}
   {% endif %}
   {% include "_pasos.html" %}
 
@@ -15,18 +15,18 @@
     {% if revision.faltan %}
       <div class="siguiente aviso-fondo">
         <span class="aviso">Falta: {{ revision.faltan|join(", ") }}</span>
-        {% if not revision.voces %}<a class="boton secundario" href="/proyecto/{{ nombre }}/voces">Generar voces</a>
-        {% elif not revision.tiene_guia %}<a class="boton secundario" href="/proyecto/{{ nombre }}/guia">Crear guía</a>{% endif %}
+        {% if not revision.voces %}<a class="boton secundario" href="{{ base }}/proyecto/{{ nombre }}/voces">Generar voces</a>
+        {% elif not revision.tiene_guia %}<a class="boton secundario" href="{{ base }}/proyecto/{{ nombre }}/guia">Crear guía</a>{% endif %}
       </div>
     {% elif revision.tiene_guia %}
       <div class="siguiente">
         <span>Todo listo para renderizar.</span>
-        <a class="boton" href="/proyecto/{{ nombre }}/render">Renderizar video</a>
+        <a class="boton" href="{{ base }}/proyecto/{{ nombre }}/render">Renderizar video</a>
       </div>
     {% else %}
       <div class="siguiente aviso-fondo">
         <span>Archivos listos; falta la guía.</span>
-        <a class="boton" href="/proyecto/{{ nombre }}/guia">Crear guía</a>
+        <a class="boton" href="{{ base }}/proyecto/{{ nombre }}/guia">Crear guía</a>
       </div>
     {% endif %}
 
@@ -42,7 +42,7 @@
               </ul>
             </details>
           {% endif %}
-          <form method="post" action="/proyecto/{{ nombre }}/subir/{{ c.id }}" enctype="multipart/form-data">
+          <form method="post" action="{{ base }}/proyecto/{{ nombre }}/subir/{{ c.id }}" enctype="multipart/form-data">
             <label class="zona">
               <input type="file" name="archivos" multiple required accept="{{ c.extensiones|replace(' ', '') }}">
               <span><span class="texto-zona">Elegir o soltar archivos</span><small>{{ c.extensiones }}</small></span>
@@ -56,7 +56,7 @@
             <noscript><button type="submit">Subir</button></noscript>
           </form>
           {% if c.id == "musica" %}
-            <a class="boton secundario" href="/proyecto/{{ nombre }}/musica/biblioteca">Elegir de la biblioteca</a>
+            <a class="boton secundario" href="{{ base }}/proyecto/{{ nombre }}/musica/biblioteca">Elegir de la biblioteca</a>
           {% endif %}
         </section>
       {% endfor %}

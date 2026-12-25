@@ -26,12 +26,14 @@ class ResultadoTramo:
 
 
 class GuionVoces:
-    def __init__(self, voz, tramos):
+    def __init__(self, voz, tramos, sugerencia=None):
         self.voz = voz
         self.tramos = tramos
+        # (voz, velocidad) escritas dentro del curl de un script; solo la web las propone (la terminal no cambia)
+        self.sugerencia = sugerencia or (None, None)
 
     @classmethod
-    def validado(cls, voz, tramos):
+    def validado(cls, voz, tramos, sugerencia=None):
         if not tramos:
             raise ErrorGuionVoces("No se encontró ningún tramo en el texto pegado")
         vistos = set()
@@ -43,7 +45,7 @@ class GuionVoces:
             if not t.texto.strip():
                 raise ErrorGuionVoces(f"El tramo «{t.archivo}» no tiene texto")
             vistos.add(t.archivo)
-        return cls(voz, tramos)
+        return cls(voz, tramos, sugerencia)
 
 
 class AnalizadorGuion(ABC):
@@ -64,6 +66,9 @@ class AnalizadorBash(AnalizadorGuion):
     nombre = "script bash"
     _LLAMADA = re.compile(r'^[ \t]*g[ \t]+"([^"]+)"(?:[ \t]|\\\n)*"((?:[^"\\]|\\.)*)"', re.M)
     _VOZ = re.compile(r'^[ \t]*VOZ=["\']?([A-Za-z0-9_\-]+)', re.M)
+    # dentro del JSON del curl, con o sin comillas escapadas: \"voice\":\"em_alex\" … \"speed\":0.95
+    _VOZ_CURL = re.compile(r'\\?"voice\\?"\s*:\s*\\?"([A-Za-z0-9_\-]+)')
+    _VELOCIDAD_CURL = re.compile(r'\\?"speed\\?"\s*:\s*([0-9]+(?:\.[0-9]+)?)')
 
     def reconoce(self, texto):
         return bool(self._LLAMADA.search(texto))
@@ -72,7 +77,9 @@ class AnalizadorBash(AnalizadorGuion):
         voz = self._VOZ.search(texto)
         tramos = [Tramo(m.group(1), re.sub(r"\\(.)", r"\1", m.group(2)))
                   for m in self._LLAMADA.finditer(texto)]
-        return GuionVoces.validado(voz.group(1) if voz else None, tramos)
+        voz_curl, velocidad = self._VOZ_CURL.search(texto), self._VELOCIDAD_CURL.search(texto)
+        sugerencia = (voz_curl.group(1) if voz_curl else None, velocidad.group(1) if velocidad else None)
+        return GuionVoces.validado(voz.group(1) if voz else None, tramos, sugerencia)
 
 
 class AnalizadorLineas(AnalizadorGuion):

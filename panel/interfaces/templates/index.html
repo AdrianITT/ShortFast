@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% block titulo %}Proyectos · Panel ffmpeg-api{% endblock %}
+{% block titulo %}{{ "Videos largos" if largo else "Proyectos" }} · Panel ffmpeg-api{% endblock %}
 {% block contenido %}
   {% set RECIENTES = 12 %}
   {% set pendientes = proyectos|rejectattr("estado", "equalto", "ok")|list %}
   {% set listos = proyectos|selectattr("estado", "equalto", "ok")|list %}
 
   {% macro tarjeta(p, extra=False) %}
-    <a class="tarjeta{{ ' extra' if extra }}" href="/proyecto/{{ p.proyecto }}" data-nombre="{{ p.proyecto|lower|replace('_', ' ') }}">
+    <a class="tarjeta{{ ' extra' if extra }}" href="{{ base }}/proyecto/{{ p.proyecto }}" data-nombre="{{ p.proyecto|lower|replace('_', ' ') }}">
       {% set num, tema = p.proyecto|partes_nombre %}
       <strong>{% if num %}<span class="num-short">#{{ num }}</span> {% endif %}{{ tema }}</strong>
       {% if p.estado != "ok" %}
@@ -16,6 +16,7 @@
     </a>
   {% endmacro %}
 
+  {% if largo %}<p class="ayuda"><strong>Videos largos 16:9 (1920x1080).</strong> Nombra el material por tramo: voz <code>001.mp3</code>, imágenes <code>001_a.jpg</code>, clips <code>001_b.mp4</code> (la letra marca el orden).</p>{% endif %}
   {% if error %}<p class="error">{{ error }}</p>{% endif %}
 
   {# barra fija: buscar y crear siempre a mano, aunque la lista sea larga #}
@@ -24,9 +25,9 @@
            placeholder="Buscar entre {{ proyectos|length }} proyectos…  (tecla /)">
     <details class="nuevo">
       <summary class="boton">+ Nuevo proyecto</summary>
-      <form class="crear-flotante" method="post" action="/crear">
+      <form class="crear-flotante" method="post" action="{{ base }}/crear">
         <label for="nuevo-nombre" class="visualmente-oculto">Nombre del proyecto nuevo</label>
-        <input type="text" id="nuevo-nombre" name="nombre" placeholder="ej. short_80_estoicos"
+        <input type="text" id="nuevo-nombre" name="nombre" placeholder="{{ 'ej. largo_01_estoicos' if largo else 'ej. short_80_estoicos' }}"
                pattern="[A-Za-z0-9_\-]+" title="Solo letras, números, guion y guion bajo (sin espacios)" required>
         <button type="submit">Crear</button>
       </form>
@@ -58,7 +59,7 @@
 
     <p id="sin-resultados" class="vacio" hidden>Ningún proyecto coincide con la búsqueda.</p>
   {% else %}
-    <p class="vacio">Aún no hay proyectos. Pulsa «+ Nuevo proyecto» para crear el primero.</p>
+    <p class="vacio">Aún no hay proyectos{{ " de video largo (16:9)" if largo }}. Pulsa «+ Nuevo proyecto» para crear el primero.</p>
   {% endif %}
 
   <script>

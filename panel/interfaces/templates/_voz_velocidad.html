@@ -2,7 +2,7 @@
 {% if motores|length > 1 %}
   {# al cambiar de servicio se recarga el guion con la lista de voces de ese servicio, sin perder el texto #}
   <label class="campo" title="Kokoro funciona sin internet; Edge usa las voces de Microsoft y necesita internet.">Servicio
-    <select name="motor" onchange="this.form.action='/proyecto/{{ nombre }}/voces/editar'; this.form.submit()">
+    <select name="motor" onchange="this.form.action='{{ base }}/proyecto/{{ nombre }}/voces/editar'; this.form.submit()">
       {% for m in motores %}<option value="{{ m }}"{% if m == motor %} selected{% endif %}>{{ m }}</option>{% endfor %}
     </select>
   </label>

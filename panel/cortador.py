@@ -91,8 +91,9 @@ class CortadorVoz:
             temporal = salida.with_name(salida.stem + ".tmp.mp3")
             largo = fin - ini
             r = subprocess.run(
-                ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(ruta),
-                 "-ss", f"{ini:.3f}", "-to", f"{fin:.3f}", "-vn",
+                # -ss/-t antes de -i: el tramo empieza en t=0, así afade usa tiempos del tramo y no de la grabación
+                ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                 "-ss", f"{ini:.3f}", "-t", f"{largo:.3f}", "-i", str(ruta), "-vn",
                  # fundidos de milisegundos: evitan el «clic» del corte
                  "-af", f"afade=t=in:d=0.01,afade=t=out:st={max(0, largo - 0.03):.3f}:d=0.03",
                  "-c:a", "libmp3lame", "-q:a", "2", "-ar", "44100", str(temporal)],

@@ -17,11 +17,12 @@ class ErrorGuia(Exception):
 
 
 class GestorGuia:
-    def __init__(self, carpeta_proyectos):
+    def __init__(self, carpeta_proyectos, nombre_borrador=NOMBRE_BORRADOR):
         self.carpeta_proyectos = Path(carpeta_proyectos)
+        self.nombre_borrador = nombre_borrador  # video largo: se edita guia.json directamente
 
     def leer_borrador(self, proyecto):
-        return self._leer(proyecto, NOMBRE_BORRADOR)
+        return self._leer(proyecto, self.nombre_borrador)
 
     def guardar_borrador(self, proyecto, texto):
         try:
@@ -30,7 +31,7 @@ class GestorGuia:
             raise ErrorGuia(f"JSON inválido: {e}") from None
         carpeta = self.carpeta_proyectos / proyecto
         carpeta.mkdir(parents=True, exist_ok=True)
-        destino = carpeta / NOMBRE_BORRADOR
+        destino = carpeta / self.nombre_borrador
         temporal = destino.with_suffix(".tmp")
         temporal.write_text(texto, encoding="utf-8")
         temporal.replace(destino)

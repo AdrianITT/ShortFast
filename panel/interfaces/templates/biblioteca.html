@@ -13,7 +13,7 @@
 
   {# subir e indexar arriba: antes quedaban debajo de toda la tabla #}
   <div class="fila" style="margin:0 0 1rem">
-    <form method="post" action="/biblioteca/subir" enctype="multipart/form-data" style="flex:1 1 260px">
+    <form method="post" action="{{ base }}/biblioteca/subir" enctype="multipart/form-data" style="flex:1 1 260px">
       {% if nombre %}<input type="hidden" name="nombre" value="{{ nombre }}">{% endif %}
       <label class="zona">
         <input type="file" name="archivos" multiple required accept="audio/*">
@@ -21,7 +21,7 @@
       </label>
       <noscript><button type="submit">Subir a la biblioteca</button></noscript>
     </form>
-    <form method="post" action="/biblioteca/indexar" title="Añade a la biblioteca la música que ya usan los proyectos (según su guía), si aún no está.">
+    <form method="post" action="{{ base }}/biblioteca/indexar" title="Añade a la biblioteca la música que ya usan los proyectos (según su guía), si aún no está.">
       {% if nombre %}<input type="hidden" name="nombre" value="{{ nombre }}">{% endif %}
       <button class="secundario" type="submit">Indexar música de proyectos</button>
     </form>
@@ -54,7 +54,7 @@
               <tr data-nombre="{{ p.nombre|lower }}">
                 {% if nombre %}
                 <td>
-                    <form method="post" action="/proyecto/{{ nombre }}/musica/desde-biblioteca">
+                    <form method="post" action="{{ base }}/proyecto/{{ nombre }}/musica/desde-biblioteca">
                       <input type="hidden" name="archivo" value="{{ p.nombre }}">
                       <button class="secundario" type="submit">Usar</button>
                     </form>

@@ -5,6 +5,8 @@
 
   <section class="seccion">
     <h2 style="margin-top:0">Revisar: {{ tramos|length }} audio{{ "s" if tramos|length != 1 }}</h2>
+    {% if del_script %}<p class="ayuda">Tomé del script {{ del_script|join(" y velocidad ") }} (servicio «{{ motor }}»). Puedes cambiarlos abajo antes de generar.</p>{% endif %}
+    <p class="ayuda">Se guardan en <code>voz/</code> de <strong>{{ nombre }}</strong>{{ " (video largo)" if largo }}; la carpeta que diga el script (<code>DIR=</code>) no se usa.</p>
     {% if voz_guion %}<p class="aviso">El guion pide la voz «{{ voz_guion }}», pero se usará la que elegiste: «{{ voz }}».</p>{% endif %}
     {% if hay_existentes %}<p class="aviso">Algunos audios ya existen: si no marcas «Regenerarlos», se quedan como están (con su voz anterior).</p>{% endif %}
     <ul class="archivos">
@@ -13,7 +15,7 @@
       {% endfor %}
     </ul>
 
-    <form method="post" action="/proyecto/{{ nombre }}/voces/generar">
+    <form method="post" action="{{ base }}/proyecto/{{ nombre }}/voces/generar">
       <textarea name="texto" style="display:none">{{ texto }}</textarea>
       <div class="fila">
         {% include "_voz_velocidad.html" %}
@@ -23,7 +25,7 @@
         {% endif %}
         <span class="empuje"></span>
         {# vuelve al guion con el texto, la voz y la velocidad tal cual (antes se perdía lo escrito) #}
-        <button class="secundario" type="submit" formaction="/proyecto/{{ nombre }}/voces/editar">Editar el guion</button>
+        <button class="secundario" type="submit" formaction="{{ base }}/proyecto/{{ nombre }}/voces/editar">Editar el guion</button>
         <button type="submit">Generar {{ tramos|length }} audio{{ "s" if tramos|length != 1 }}</button>
       </div>
     </form>

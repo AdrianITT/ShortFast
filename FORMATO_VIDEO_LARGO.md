@@ -103,6 +103,28 @@ docker exec ffmpeg-api python /app/render_largo.py <proyecto> [--bloque 12] [--c
 
 Lee `proyectos_largos/<proyecto>/guia.json` y escribe `salida_largos/<proyecto>.mp4`. Cada medio se renderiza a su propio segmento, las escenas se unen por bloques (`--bloque`, 12 por defecto) y los bloques entre sí; al terminar se borran los temporales (salvo `--conservar-tmp`). Si un render falla después de unir el video, `--reanudar` salta directo al audio. Un bloque más pequeño gasta menos memoria (~1 GB con `--bloque 5`, ~1.9 GB con 12). El código está en el paquete `largo/`.
 
+### Desde el panel, el shell o Telegram (2026-12-06)
+
+| Paso | Panel web | Shell | Telegram | API |
+|---|---|---|---|---|
+| Crear | «Videos largos» → «+ Nuevo proyecto» | `nuevo-largo <n>` | `/nuevo-largo <n>` | `POST /largo/nuevo` |
+| Guía desde los archivos | Guía → «Armar guía desde los archivos» | `guia-largo <n>` (arma y renderiza) | `/generar-guia-largo <n>` | `POST /largo/generar-guia-local` |
+| Render | Render → «Iniciar render» | `render-largo <n>` | `/render-largo <n>` (avisa al terminar, sin mandar el mp4) | `POST /largo/render` |
+| Estado / video | Render (en vivo) / «Descargar video» | log en `salida_largos/logs/` | `/estado-largo <n>` | `GET /largo/estado/<n>`, `GET /largo/video/<n>` |
+
+**Guía con IA** (panel: «Armar con IA»; shell: `guia-largo <n> --ia`; API: `POST /largo/generar-guia`): hace lo mismo que la local y además Gemini pone textos en pantalla, efecto de cada imagen, transiciones y volumen de la música. Necesita `guion.md` en el proyecto:
+
+```
+# Título del video
+## Nombre del capítulo
+001 | Texto de la voz del tramo 001 || texto en pantalla (opcional, se usa tal cual)
+002 | Texto de la voz del tramo 002
+```
+
+Se pide por tramos de ~3 min de voz (unas 5-6 peticiones para 16 min; el plan gratuito de Gemini da 20 al día por modelo). Cada tramo terminado queda en `guia_ia/`; si algo falla, al repetir solo se piden los que faltan.
+
+La guía local crea una escena por cada `voz/NNN*.mp3` y le pone sus `imagenes/NNN_<letra>.*` y `clips/NNN_<letra>.*` en orden de letra, con efectos de zoom/paneo alternados y transición `fade`. No pone textos: se añaden editando `guia.json` en la pantalla Guía. Si ya había guía, queda copia en `guia_anterior.json`.
+
 ## 5. Ejemplo de 1 minuto
 
 `ejemplos/guia_largo_ejemplo.json`: 3 escenas (~20 s cada una) con nombres de archivos ficticios. Sirve para validar el formato; se reemplazará por uno con material real.

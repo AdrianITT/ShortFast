@@ -85,9 +85,9 @@ El control del flujo se hace desde Telegram con el workflow `Bot-Sin-excusas` (i
 
 **Cambios a hacer en el workflow** (no se hacen sin confirmar con el usuario):
 - [ ] Comando `/generar-guia n` → `POST /generar-guia` (el endpoint ya existe en `main.py`; hoy el `guia.json` se sube a mano). Cierra el flujo de shorts.
-- [ ] Comandos del video largo: `/nuevo-largo`, `/generar-guia-largo`, `/render-largo`, `/estado-largo`. Mismo patrón que los de shorts, contra `/largo/*`.
-- [ ] Video largo: **no enviar el mp4 por Telegram** (límite de 50 MB para bots; un 1080p de 15-20 min lo supera). Avisar con ruta/tamaño al terminar.
-- [ ] Bucle de espera con tope de intentos, e intervalo mayor para renders largos (5 min en vez de 1).
+- [x] (2026-12-06) Comandos del video largo: `/nuevo-largo`, `/generar-guia-largo`, `/render-largo`, `/estado-largo`. Mismo patrón que los de shorts, contra `/largo/*`.
+- [x] (2026-12-06) Video largo: **no enviar el mp4 por Telegram** (límite de 50 MB para bots; un 1080p de 15-20 min lo supera). Avisar con ruta/tamaño al terminar.
+- [x] (2026-12-06, solo para el largo: 40 × 5 min) Bucle de espera con tope de intentos, e intervalo mayor para renders largos (5 min en vez de 1).
 - [ ] URL base y chat ID en variables en vez de repetirlos en cada nodo (la IP `192.168.1.101:8123` está en 6 nodos).
 - [ ] Borrar nodos de prueba sueltos: `HTTP Request` (`/health`) y `Send a text message1` («Hola, Habla N8N»).
 
@@ -101,7 +101,7 @@ Para no depender de muchos comandos, se añade el paquete `panel/`: menús en ve
 - [x] Acción «Generar voces (Kokoro)» en la terminal (2026-10-02): pegas el guion en la terminal (script bash o `archivo.mp3 | texto`, termina con `FIN`), se procesa en memoria y se escribe en `voz/`; no se guarda ningún archivo de guion. Pendiente: reutilizarla para los tramos del video largo.
 - [ ] Interfaz Telegram con botones (`/menu`) en `Bot-Sin-excusas` (requiere confirmación para tocar n8n).
 - [ ] Interfaz web (`/ui`), con autenticación si se abre fuera de la red local.
-- [ ] Añadir acciones del video largo al panel cuando existan los endpoints `/largo/*` (Fase 3).
+- [x] (2026-12-06, web en `/largo/`; la terminal no las tiene) Añadir acciones del video largo al panel cuando existan los endpoints `/largo/*` (Fase 3).
 
 Arquitectura: `ClienteApi` (HTTP) → `ServicioProyectos` (acciones) → `Interfaz` (terminal/web/Telegram). Cada interfaz nueva es una clase registrada en `panel/interfaces/__init__.py`. Como solo usa la API, funciona desde cualquier equipo cambiando `api_url`.
 
@@ -147,20 +147,24 @@ _En curso (2026-10-02): borrador en `FORMATO_VIDEO_LARGO.md` y `ejemplos/guia_la
 El tiempo es ~2.5x la duración del video; el pico de memoria depende del tamaño del bloque (~1 GB con `--bloque 5`, ~1.9 GB con 12), no de la duración. La unión es casi tan lenta como las escenas (el video se codifica varias veces). **Posible optimización** (no hecha): unir bloques sin recodificar todo.
 
 ### Fase 2: Guía automática por tramos
+
+_2026-12-06: por decisión del usuario va primero una guía **local** sin IA (`largo/guia_local.py`): una escena por voz `NNN.mp3` con sus `NNN_<letra>` de imágenes y clips, sin textos. La guía con Gemini queda para después._
 **Entregables**
-- [ ] División del guion en tramos de 30-60 s
-- [ ] Llamada a Gemini por tramo, en paralelo, con reintento y fallback de modelo
-- [ ] Avance guardado por tramo (reanudar sin repetir)
-- [ ] Ensamblado y validación por código (rutas, tamaños de texto, defaults)
+- [x] División del guion en tramos — de ~3 min, no de 30-60 s: el plan gratuito de Gemini da 20 peticiones al día por modelo y con tramos de 45 s un video de 16 min ya gastaba las 20 (2026-12-06)
+- [x] Llamada a Gemini por tramo, en paralelo (3), con reintento y fallback de modelo (`GEMINI_MODEL` → `GEMINI_MODEL_RESPALDO`, por defecto `gemini-flash-latest`); con la cuota del día agotada falla al momento
+- [x] Avance guardado por tramo en `guia_ia/` con la huella de lo pedido (reanudar sin repetir)
+- [x] Ensamblado y validación por código: la estructura y las rutas salen de la guía local; de la IA solo se toman textos, efectos, transiciones y volumen, recortados y validados
 
 **Terminado cuando:** un guion real de 15-20 min genera su `guia.json` completo, sin errores de contexto, y se puede reanudar si se interrumpe.
 
+_Estado 2026-12-06: código y autoprueba listos; con `largo_prueba_guion` (16 min) salió 1 de 5 tramos y se acabó la cuota diaria (la primera prueba, con tramos de 45 s, la gastó). Falta: la ejecución completa con cuota, renderizar la guía resultante y desplegar._
+
 ### Fase 3: Integración
 **Entregables**
-- [ ] Endpoints `/largo/*`
-- [ ] Comandos de shell equivalentes a `nuevo-short` y `render-short`
-- [ ] Estado y logs del render largo
-- [ ] Comandos de Telegram en `Bot-Sin-excusas` (ver 5.2)
+- [x] Endpoints `/largo/*` (2026-12-06): `api_largo.py` + `largo/proyectos.py`; la API arranca desde `api.py`, que suma estas rutas a `main.py` sin tocarlo
+- [x] Comandos de shell equivalentes a `nuevo-short` y `render-short`: `nuevo-largo`, `render-largo`, `guia-largo` (2026-12-06)
+- [x] Estado y logs del render largo (`salida_largos/logs/<nombre>.log`, el mismo para API, panel y shell)
+- [x] Comandos de Telegram en `Bot-Sin-excusas` (ver 5.2) — 2026-12-06, falta probarlos desde Telegram
 
 **Terminado cuando:** el flujo completo funciona desde el shell y desde Telegram, igual que el de shorts.
 
@@ -214,3 +218,5 @@ Flujo común: por cada tramo se produce un prompt visual o una consulta de búsq
 | 2026-10-02 | Fase 1 verificada con pruebas de 85 s, 169 s y 1016 s. Bug de la curva de volumen con muchas escenas corregido; añadido `--reanudar`. Pendiente: render completo de 15-20 min con material real. |
 | 2026-10-02 | Optimización del render: una pasada por escena + puentes xfade + unión `-c copy` (sin bloques). Render de 16 min: de 40.9 a 14.2 min (2.9x), sin errores de decodificación. Pendiente de revisión visual del video largo y de decidir si se reduce el pico de memoria (2.6 GB). Sin commit. |
 | 2026-10-02 | Calidad de shorts (opción A, solo `render.py`): volumen a -14 LUFS (de -23.4), efecto `zoom_out_lento` y animación `golpe` implementados. Regresión con `short_26`: solo cambian los fotogramas esperados. Pendiente: texto sobre el sujeto (guía), etiqueta «IMG_04» impresa en una imagen fuente, resto de mejoras de efectos (easing, supersampling, transiciones). Sin commit. |
+| 2026-12-06 | Fase 3 (integración): endpoints `/largo/*`, guía local desde los nombres de archivo, comandos `nuevo-largo`/`guia-largo`/`render-largo`, panel web en `/largo/` (mismas pantallas que los shorts) y rama de Telegram en `Bot-Sin-excusas`. Probado en contenedores aparte (render de 84.7 s en 1.8 min). Pendiente: desplegar API y panel, probar desde Telegram, Fase 2 con IA. |
+| 2026-12-06 | Fase 3 verificada en producción salvo Telegram (el usuario lo deja para después). Fase 2 escrita: `largo/guia_ia.py`, `POST /largo/generar-guia`, botón «Armar con IA», `guia-largo <n> --ia`. Bloqueada por la cuota gratuita de Gemini (20 peticiones/día por modelo): falta la prueba completa. |

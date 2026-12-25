@@ -6,7 +6,7 @@
   {% if error %}
     <div class="siguiente aviso-fondo">
       <span class="error" style="margin:0">{{ error }}</span>
-      <form method="post" action="/proyecto/{{ nombre }}/render"><button type="submit">Reintentar</button></form>
+      <form method="post" action="{{ base }}/proyecto/{{ nombre }}/render"><button type="submit">Reintentar</button></form>
     </div>
   {% else %}
     {# las acciones van arriba, antes del log, para no tener que bajar a buscarlas #}
@@ -15,15 +15,16 @@
         <span id="linea-chip" class="chip {{ estado.estado }}">
           <strong id="texto-estado">{{ etiqueta_estado.get(estado.estado, estado.estado) }}</strong>
         </span>
-        {% if estado.estado == "renderizando" %}<span class="estado">Progreso en vivo; puedes cerrar la página, el render sigue en el servidor.</span>{% endif %}
+        {% if estado.estado == "renderizando" %}<span class="estado">Progreso en vivo; puedes cerrar la página, el render sigue en el servidor.{% if largo %} Un video largo tarda unas 2.5 veces su duración.{% endif %}</span>{% endif %}
+        {% if largo and estado.tamano_mb %}<span class="estado">{{ estado.tamano_mb }} MB</span>{% endif %}
       </span>
       {% if estado.estado == "ok" %}
         <span class="fila" style="margin:0">
-          <form method="post" action="/proyecto/{{ nombre }}/render"><button class="secundario" type="submit">Renderizar de nuevo</button></form>
-          <a class="boton" href="/proyecto/{{ nombre }}/video">Descargar video</a>
+          <form method="post" action="{{ base }}/proyecto/{{ nombre }}/render"><button class="secundario" type="submit">Renderizar de nuevo</button></form>
+          <a class="boton" href="{{ base }}/proyecto/{{ nombre }}/video">Descargar video</a>
         </span>
       {% elif estado.estado != "renderizando" %}
-        <form method="post" action="/proyecto/{{ nombre }}/render">
+        <form method="post" action="{{ base }}/proyecto/{{ nombre }}/render">
           <button type="submit">{{ "Iniciar render" if estado.estado == "sin_render" else "Reintentar render" }}</button>
         </form>
       {% endif %}
@@ -31,7 +32,7 @@
 
     {% if estado.estado == "ok" %}
       {# vista previa: revisar el video sin descargarlo #}
-      <video class="vista" controls preload="none" src="/proyecto/{{ nombre }}/video"></video>
+      <video class="vista{{ ' horizontal' if largo }}" controls preload="none" src="{{ base }}/proyecto/{{ nombre }}/video"></video>
     {% endif %}
 
     <details {% if estado.estado != "ok" %}open{% endif %}>
@@ -42,7 +43,7 @@
 
   {% if estado and estado.estado == "renderizando" %}
   <script>
-    const fuente = new EventSource("/proyecto/{{ nombre }}/render/eventos");
+    const fuente = new EventSource("{{ base }}/proyecto/{{ nombre }}/render/eventos");
     const ETIQUETAS = {{ etiqueta_estado|tojson }};
     const log = document.getElementById("log");
     fuente.onmessage = (ev) => {

@@ -104,6 +104,7 @@ Afectan a todo el video. Salvo `lufs`, son opt-in (si no se ponen, no se aplican
 | `vineta` | `true`/`false` (por defecto `false`) | Oscurece ligeramente las esquinas del cuadro (viñeta de cámara) |
 | `grano` | `true`/`false` (por defecto `false`) | Añade grano fino de película sobre la imagen |
 | `lut` | ruta de un archivo `.cube` dentro del proyecto (p. ej. `"luts/calido.cube"`) | Aplica ese tono de color (LUT 3D) a todas las escenas, para que imágenes de distinto origen se vean del mismo "look". Se aplica antes de viñeta y grano (2026-11-11) |
+| `pulido` | `true` o un objeto (por defecto, sin pulido) — **solo shorts** (2026-12-25) | Diseño de sonido y golpes visuales (`pulido.py`): **whoosh** en cada cambio de imagen (no en los cambios de texto sobre la misma imagen) y, en cada **golpe**, un *riser* de 1.6 s antes, un impacto grave, un zoom rápido, una sacudida y un destello blanco. Con `true` los golpes son automáticos: caen donde entra el texto con `inicio_desde_final` de cada escena con voz (menos la del logo). Opciones del objeto: `whoosh` (true), `golpes` (`"auto"` o lista de segundos), `golpes_extra` (lista de segundos que se suman), `vol_sfx` (0.55), `zoom`, `sacudida`, `destello`, `riser` (true). Los sonidos se generan solos (sin archivos ni derechos). Si hay golpes, el video se recodifica una vez más al exportar (crf 20) |
 
 ## 8. Otros campos de escena (contexto, no son "efectos")
 

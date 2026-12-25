@@ -5,7 +5,7 @@
 
   <div class="siguiente">
     <span>{{ "Algunos audios fallaron; puedes reintentarlos abajo." if texto_reintento else "Voces generadas." }}</span>
-    <a class="boton" href="/proyecto/{{ nombre }}/guia">Siguiente: editar guía</a>
+    <a class="boton" href="{{ base }}/proyecto/{{ nombre }}/guia">Siguiente: editar guía</a>
   </div>
 
   <section class="seccion">
@@ -21,7 +21,7 @@
     </ul>
 
     {% if texto_reintento %}
-      <form method="post" action="/proyecto/{{ nombre }}/voces/generar" class="fila">
+      <form method="post" action="{{ base }}/proyecto/{{ nombre }}/voces/generar" class="fila">
         <textarea name="texto" style="display:none">{{ texto_reintento }}</textarea>
         <input type="hidden" name="sobrescribir" value="true">
         <input type="hidden" name="velocidad" value="{{ velocidad }}">

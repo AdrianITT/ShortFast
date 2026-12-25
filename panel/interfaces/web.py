@@ -18,12 +18,12 @@ from fastapi.responses import FileResponse, RedirectResponse, Response, Streamin
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.templating import Jinja2Templates
 
-from ..archivos import CATEGORIAS
 from ..biblioteca import ErrorBiblioteca
 from ..clonador import ClienteClonador, ErrorClonador
 from ..cliente_api import ErrorApi
 from ..cortador import SILENCIO_MIN, UMBRAL_DB, ErrorCorte
 from ..guia import ErrorGuia
+from ..tts import ErrorTts
 from ..voces import ErrorGuionVoces
 from .base import Interfaz
 
@@ -31,6 +31,7 @@ CARPETA_TEMPLATES = Path(__file__).parent / "templates"
 
 ETIQUETAS_CATEGORIA = {
     "imagenes": "Imágenes",
+    "clips": "Clips de video",
     "musica": "Música",
     "fuentes": "Fuentes",
     "voz": "Voz (archivos ya grabados)",
@@ -44,14 +45,19 @@ class InterfazWeb(Interfaz):
     en_segundo_plano = True
 
     def iniciar(self):
-        app = self._construir_app()
+        app = self._construir_app(self.servicio)
+        if self.servicio_largo is not None:  # las mismas pantallas, sobre los proyectos de video largo
+            app.mount("/largo", self._construir_app(self.servicio_largo, base="/largo"))
         host = self.opciones.get("host", "0.0.0.0")
         puerto = int(self.opciones.get("puerto", 8090))
         uvicorn.run(app, host=host, port=puerto, log_level="warning")
 
-    def _construir_app(self):
-        servicio = self.servicio
+    def _construir_app(self, servicio, base=""):
+        """base: prefijo de las rutas de proyecto en los enlaces ("" shorts, "/largo" video largo)."""
         templates = Jinja2Templates(directory=str(CARPETA_TEMPLATES))
+        templates.env.globals["base"] = base
+        templates.env.globals["largo"] = bool(base)
+        templates.env.globals["hay_largo"] = self.servicio_largo is not None
         templates.env.globals["etiqueta_estado"] = ETIQUETAS_ESTADO
         templates.env.filters["partes_nombre"] = _partes_nombre
         templates.env.globals["hay_clonador"] = servicio.clonador is not None  # enlaces a «Mis voces»
@@ -79,7 +85,7 @@ class InterfazWeb(Interfaz):
                 return templates.TemplateResponse(
                     request, "index.html", {"proyectos": servicio.listar(), "error": str(e)}
                 )
-            return RedirectResponse(f"/proyecto/{nombre}", status_code=303)
+            return RedirectResponse(f"{base}/proyecto/{nombre}", status_code=303)
 
         def _pagina_proyecto(request, nombre, resultados=None, titulo_resultados=None):
             try:
@@ -91,7 +97,7 @@ class InterfazWeb(Interfaz):
                 {"id": c, "etiqueta": ETIQUETAS_CATEGORIA[c],
                  "extensiones": ", ".join(sorted(extensiones)),
                  "archivos": servicio.listar_archivos(nombre, c)}
-                for c, (extensiones, _tamano_maximo) in CATEGORIAS.items()
+                for c, (extensiones, _tamano_maximo) in servicio.archivos.categorias.items()
             ]
             return templates.TemplateResponse(
                 request, "proyecto.html",
@@ -107,7 +113,7 @@ class InterfazWeb(Interfaz):
         async def subir(request: Request, nombre: str, categoria: str,
                          archivos: list[UploadFile] = File(...), sobrescribir: bool = Form(False),
                          guardar_en_biblioteca: bool = Form(False)):
-            if categoria not in CATEGORIAS:
+            if categoria not in servicio.archivos.categorias:
                 resultados = [(f.filename, "error", f"Categoría desconocida «{categoria}»") for f in archivos]
             else:
                 datos = [(f.filename, await f.read()) for f in archivos if f.filename]
@@ -208,6 +214,16 @@ class InterfazWeb(Interfaz):
             nombre_motor = motor if motor in servicio.motores_voz else next(iter(servicio.motores_voz))
             return nombre_motor, servicio.voces_de(nombre_motor)
 
+        def _motor_con_voz(voz):
+            """El servicio de voz que ofrece esa voz (ej. em_alex → Kokoro), o None."""
+            for nombre_motor, g in servicio.motores_voz.items():
+                try:
+                    if voz in {i for _, ids in g.voces_disponibles() for i in ids}:
+                        return nombre_motor
+                except ErrorTts:  # servicio caído: se prueba el siguiente
+                    continue
+            return None
+
         def _contexto_voz(motor, voz, velocidad, cambia_voz=False):
             nombre_motor, g = _motor(motor)
             grupos = g.voces_disponibles()
@@ -234,6 +250,10 @@ class InterfazWeb(Interfaz):
             _, g = _motor(motor)
             try:
                 guion = g.preparar(texto)
+                voz_script, velocidad_script = guion.sugerencia
+                if voz_script:  # el curl del script trae voz: se propone con su servicio (se puede cambiar aquí)
+                    motor, voz = _motor_con_voz(voz_script) or motor, voz_script
+                velocidad = velocidad_script or velocidad
                 v = g.velocidad_valida(velocidad)
             except ErrorGuionVoces as e:
                 return _pagina_voces(request, nombre, str(e), texto, voz, velocidad, motor)
@@ -246,7 +266,8 @@ class InterfazWeb(Interfaz):
             return templates.TemplateResponse(
                 request, "voces_confirmar.html",
                 {"nombre": nombre, "tramos": tramos, "hay_existentes": bool(existentes), "texto": texto,
-                 "voz_guion": voz_guion, **_contexto_voz(motor, guion.voz, v)},
+                 "voz_guion": voz_guion, "del_script": [x for x in guion.sugerencia if x],
+                 **_contexto_voz(motor, guion.voz, v)},
             )
 
         @app.post("/proyecto/{nombre}/voces/editar")
@@ -358,7 +379,7 @@ class InterfazWeb(Interfaz):
                 servicio.guardar_guia_borrador(nombre, texto)
             except ErrorGuia as e:
                 return _pagina_guia(request, nombre, borrador=texto, error=str(e))
-            return _pagina_guia(request, nombre, mensaje="Borrador guardado.")
+            return _pagina_guia(request, nombre, mensaje="Guía guardada." if base else "Borrador guardado.")
 
         @app.post("/proyecto/{nombre}/guia/generar-local")
         def guia_generar_local(request: Request, nombre: str, texto: str | None = Form(None)):
@@ -372,16 +393,23 @@ class InterfazWeb(Interfaz):
             except ErrorApi as e:
                 return _pagina_guia(request, nombre, error=str(e))
             avisos = r.get("avisos") or []
-            mensaje = "Guía generada desde el borrador." + (" Avisos: " + "; ".join(avisos) if avisos else "")
+            hecho = "Guía armada desde los nombres de archivo." if base else "Guía generada desde el borrador."
+            mensaje = hecho + (" Avisos: " + "; ".join(avisos) if avisos else "")
             return _pagina_guia(request, nombre, mensaje=mensaje)
 
         @app.post("/proyecto/{nombre}/guia/generar-ia")
         def guia_generar_ia(request: Request, nombre: str):
             try:
-                servicio.generar_guia_ia(nombre)
+                r = servicio.generar_guia_ia(nombre)
             except ErrorApi as e:
                 return _pagina_guia(request, nombre, error=str(e))
-            return _pagina_guia(request, nombre, mensaje="Guía generada con IA.")
+            mensaje = "Guía generada con IA."
+            if base:  # video largo: resumen y avisos de la guía por tramos
+                mensaje = (f"Guía armada con IA: {r.get('escenas')} escenas, {r.get('textos')} textos, "
+                           f"{r.get('tramos')} tramos ({r.get('tramos_nuevos')} pedidos ahora).")
+                if r.get("avisos"):
+                    mensaje += " Avisos: " + "; ".join(r["avisos"])
+            return _pagina_guia(request, nombre, mensaje=mensaje)
 
         @app.get("/proyecto/{nombre}/render")
         def render_pagina(request: Request, nombre: str):
@@ -404,7 +432,7 @@ class InterfazWeb(Interfaz):
                     request, "render.html",
                     {"nombre": nombre, "estado": None, "error": str(e)},
                 )
-            return RedirectResponse(f"/proyecto/{nombre}/render", status_code=303)
+            return RedirectResponse(f"{base}/proyecto/{nombre}/render", status_code=303)
 
         @app.get("/proyecto/{nombre}/render/eventos")
         def render_eventos(nombre: str):

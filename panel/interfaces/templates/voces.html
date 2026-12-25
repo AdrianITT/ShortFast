@@ -5,12 +5,12 @@
 
   {% if error %}<p class="error">{{ error }}</p>{% endif %}
 
-  <p class="ayuda">¿Grabaste tú la voz en un solo audio? <a href="/proyecto/{{ nombre }}/voces/cortar">Subir la grabación y cortarla en tramos</a>{% if hay_clonador %} · ¿Quieres generar con tu voz? <a href="/voces-propias">Crear una voz en «Mis voces»</a>{% endif %}</p>
+  <p class="ayuda">¿Grabaste tú la voz en un solo audio? <a href="{{ base }}/proyecto/{{ nombre }}/voces/cortar">Subir la grabación y cortarla en tramos</a>{% if hay_clonador %} · ¿Quieres generar con tu voz? <a href="/voces-propias">Crear una voz en «Mis voces»</a>{% endif %}</p>
 
   <section class="seccion">
-    <form method="post" action="/proyecto/{{ nombre }}/voces/preparar">
+    <form method="post" action="{{ base }}/proyecto/{{ nombre }}/voces/preparar">
       <label for="guion"><strong>Guion</strong></label>
-      <p class="ayuda">Una línea por audio: <code>archivo.mp3 | texto</code>. También acepta el script de bash con <code>VOZ=</code> y <code>g "archivo.mp3" "texto"</code> (solo se lee, nunca se ejecuta). Manda la voz que elijas abajo, aunque el guion traiga <code>voz:</code> o <code>VOZ=</code>.</p>
+      <p class="ayuda">Una línea por audio: <code>archivo.mp3 | texto</code>. También acepta tu script de bash con <code>g "archivo.mp3" "texto"</code> tal cual (solo se lee, nunca se ejecuta): toma la voz y la velocidad de su <code>curl</code> (<code>"voice"</code>, <code>"speed"</code>) o de <code>VOZ=</code>, y guarda en <code>voz/</code> de este proyecto, sin importar su <code>DIR=</code>. Antes de generar verás la lista de audios y podrás cambiar servicio, voz y velocidad.{% if largo %} En video largo nombra cada tramo con su número: <code>001.mp3 | texto</code>, <code>002.mp3 | texto</code>…{% endif %}</p>
       <textarea id="guion" name="texto" rows="14" spellcheck="false" style="width:100%; font-family: monospace; margin-top:.5rem" required autofocus>{{ texto }}</textarea>
       <div class="fila">
         {% include "_voz_velocidad.html" %}

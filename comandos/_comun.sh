@@ -22,6 +22,8 @@ case "$DATA_DIR" in /*) ;; ~*) DATA_DIR="${DATA_DIR/#\~/$HOME}" ;; *) DATA_DIR="
 PROYECTOS="$DATA_DIR/proyectos"
 SALIDA="$DATA_DIR/salida"
 PLANTILLA="$DATA_DIR/plantilla"
+PROYECTOS_LARGOS="$DATA_DIR/proyectos_largos"
+SALIDA_LARGOS="$DATA_DIR/salida_largos"
 API_CONTENEDOR="$(_env API_CONTENEDOR "")"
 
 # Ejecuta un comando dentro del contenedor de la API.

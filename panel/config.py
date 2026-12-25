@@ -22,11 +22,12 @@ class Configuracion:
                  carpeta_musica_biblioteca, tts_velocidad=1.0, tts_clave=None,
                  kokoro_url="http://localhost:8880", edge_url="http://localhost:5050", edge_voz="es-MX-DaliaNeural",
                  supertonic_url="http://localhost:5200", supertonic_voz="F1", clonador_url="http://localhost:5300",
-                 servicios_voz=None):
+                 servicios_voz=None, carpeta_proyectos_largos=None):
         self.api_url = api_url.rstrip("/")
         self.carpeta_descargas = Path(carpeta_descargas).expanduser()
         self.interfaces = interfaces
         self.carpeta_proyectos = Path(carpeta_proyectos).expanduser()
+        self.carpeta_proyectos_largos = Path(carpeta_proyectos_largos or self.carpeta_proyectos.parent / "proyectos_largos").expanduser()
         self.tts_url = tts_url.rstrip("/")
         self.tts_voz = tts_voz
         self.tts_velocidad = float(tts_velocidad)
@@ -77,6 +78,8 @@ class Configuracion:
             supertonic_voz=valor("SUPERTONIC_VOZ", "supertonic_voz", "F1"),
             clonador_url=valor("CLONADOR_URL", "clonador_url", f"http://localhost:{env.get('CLONADOR_PORT', '5300')}"),
             servicios_voz=valor("SERVICIOS_VOZ", "servicios_voz", None),
+            carpeta_proyectos_largos=_absoluta(env["PROYECTOS_LARGOS_DIR"]) if env.get("PROYECTOS_LARGOS_DIR")
+            else datos.get("carpeta_proyectos_largos") or datos_dir / "proyectos_largos",
         )
 
     @property

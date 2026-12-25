@@ -118,6 +118,18 @@ Pistas compartidas entre todos los proyectos (menú **Biblioteca de música**).
 
 ---
 
+## 8. Videos largos (16:9)
+
+Menú **«Videos largos»** (`/largo/`). Mismas pantallas que los shorts (Archivos, Voces, Guía, Render), con estas diferencias:
+
+- **Nombres por tramo:** voz `001.mp3`, imágenes `001_a.jpg`, clips `001_b.mp4` (la letra da el orden). Al generar voces, escribe el guion como `001.mp3 | texto`.
+- **Voces con tu script de Kokoro:** pega el script completo (`g "01_gancho_a.mp3" "texto"`) en Voces. El panel toma la voz y la velocidad del `curl` (`"voice"`, `"speed"`) y elige Kokoro; en «Revisar» puedes cambiarlas. Los audios van a `voz/` del proyecto abierto; el `DIR=` del script se ignora.
+- **Archivos:** hay una categoría más, **Clips de video** (mp4, mov, webm, mkv; hasta 200 MB cada uno). Los clips van sin su audio.
+- **Guía:** «Armar guía desde los archivos» crea una escena por voz con sus imágenes y clips. «Armar con IA» hace lo mismo y además pone textos, efectos y transiciones con Gemini; necesita `guion.md` (`001 | texto de la voz`) y tarda 1-3 min. Si sale «cuota diaria agotada», repite al día siguiente: lo ya hecho no se repite. Después puedes editar `guia.json` ahí mismo (formato en `FORMATO_VIDEO_LARGO.md`).
+- **Render:** tarda unas 2.5 veces la duración del video. Puedes cerrar la página.
+
+También desde Telegram: `/nuevo-largo`, `/generar-guia-largo`, `/render-largo`, `/estado-largo`. El bot avisa con la ruta y el tamaño del video, pero no lo manda (límite de 50 MB).
+
 ## Flujo rápido (resumen)
 
 1. Portada → **+ Nuevo proyecto** (`short_82_tema`).

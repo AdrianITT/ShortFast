@@ -1,0 +1,18 @@
+#!/bin/bash
+# Arma guia.json desde los nombres de archivo y renderiza, todo en un solo comando.
+# Con --ia, Gemini añade textos, efectos y transiciones por tramos (necesita guion.md).
+# La guía anterior, si había, queda en guia_anterior.json.
+# Uso: guia-largo largo_01_tema [--ia]
+source "$(dirname "$(readlink -f "$0")")/_comun.sh"
+
+PROYECTO="$1"
+[ -z "$PROYECTO" ] && { echo "Uso: guia-largo <nombre_proyecto> [--ia]"; exit 1; }
+MODULO=largo.guia_local
+[ "$2" = "--ia" ] && MODULO=largo.guia_ia
+[[ "$PROYECTO" =~ ^[A-Za-z0-9_-]+$ ]] || { echo "❌ Nombre inválido"; exit 1; }
+
+echo "▶ Armando guia.json..."
+en_api python -m "$MODULO" "$PROYECTO" || exit 1
+
+echo "▶ Renderizando..."
+exec "$(dirname "$(readlink -f "$0")")/render-largo" "$PROYECTO"

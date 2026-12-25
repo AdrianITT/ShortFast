@@ -20,6 +20,13 @@ class ErrorGuia(Exception):
     pass
 
 
+def _medios_de_short(e):
+    """Escena escrita como en los shorts («imagenes» + «efecto»/«encuadre» por escena): sus medios.
+    Sin esto esas imágenes se ignoraban en silencio y el video salía en negro."""
+    return [{"tipo": "imagen", "archivo": a, "efecto": e.get("efecto", "ninguno"), "encuadre": e.get("encuadre", "auto")}
+            for a in e.get("imagenes") or []]
+
+
 def _elegir(valor, permitidos, campo, donde):
     if valor not in permitidos:
         raise ErrorGuia(f"{donde}: {campo} «{valor}» no es válido. Opciones: {', '.join(sorted(permitidos))}")
@@ -100,7 +107,9 @@ class Guia:
         except json.JSONDecodeError as e:
             raise ErrorGuia(f"guia.json tiene un error: {e}") from None
         try:
-            return cls._desde_dict(d)
+            guia = cls._desde_dict(d)
+            guia._resolver(os.path.dirname(ruta))
+            return guia
         except KeyError as e:
             raise ErrorGuia(f"Falta el campo {e} en guia.json") from None
         except TypeError as e:
@@ -117,7 +126,7 @@ class Guia:
             ids.add(esc_id)
             donde = f"Escena {esc_id}"
             medios = []
-            for m in e.get("medios", []):
+            for m in e.get("medios", _medios_de_short(e)):
                 medio = Medio(**m)
                 _elegir(medio.tipo, TIPOS_MEDIO, "tipo", donde)
                 _elegir(medio.efecto, EFECTOS, "efecto", donde)
@@ -145,6 +154,22 @@ class Guia:
                    duracion_max=d.get("duracion_max", 1800), musica=d["musica"], escenas=escenas,
                    vineta=d.get("vineta", False), grano=d.get("grano", False), lut=d.get("lut"), lufs=d.get("lufs", -14))
 
+    def _resolver(self, carpeta):
+        """Rutas que no existen se buscan como en los shorts (generar_guia.Archivos): «IMG_01.png» →
+        imagenes/IMG_01_<hash>.jpg (Google Flow), «01_gancho.mp3» → voz/01_gancho.mp3, música → la de musica/."""
+        from pathlib import Path
+        from generar_guia import Archivos
+        existe = lambda r: r and os.path.isfile(os.path.join(carpeta, r))
+        arch = Archivos(Path(carpeta))
+        if not existe(self.musica.get("archivo")):
+            self.musica["archivo"] = arch.rel(arch.musica(self.musica.get("archivo"))) or self.musica.get("archivo")
+        for e in self.escenas:
+            for m in e.medios:
+                if m.tipo == "imagen" and not existe(m.archivo):
+                    m.archivo = arch.rel(arch.imagen(m.archivo)) or m.archivo
+            if e.voz and not existe(e.voz):
+                e.voz = arch.rel(arch.voz(e.voz)) or e.voz
+
     def archivos_faltantes(self, carpeta):
         rutas = [self.musica["archivo"]] + list(self.fuentes.values()) + ([self.lut] if self.lut else [])
         for e in self.escenas:
@@ -152,3 +177,33 @@ class Guia:
             if e.voz:
                 rutas.append(e.voz)
         return [r for r in rutas if not os.path.isfile(os.path.join(carpeta, r))]
+
+
+if __name__ == "__main__":  # autoprueba: python -m largo.guia
+    base = {"proyecto": "p", "fuentes": {"bold": "f.ttf"}, "musica": {"archivo": "m.mp3"}}
+    g = Guia._desde_dict({**base, "escenas": [
+        {"id": "1", "voz": "voz/1.mp3", "imagenes": ["imagenes/a.jpg", "imagenes/b.jpg"], "efecto": "paneo_der"},
+        {"id": "2", "voz": "voz/2.mp3", "imagenes": ["imagenes/c.jpg"], "medios": [{"tipo": "clip", "archivo": "clips/c.mp4"}]},
+        {"id": "3", "voz": "voz/3.mp3"}]})
+    assert [(m.archivo, m.efecto) for m in g.escenas[0].medios] == [("imagenes/a.jpg", "paneo_der"), ("imagenes/b.jpg", "paneo_der")]
+    assert [m.tipo for m in g.escenas[1].medios] == ["clip"]  # si hay «medios», manda sobre «imagenes»
+    assert g.escenas[2].medios == []
+    assert "imagenes/a.jpg" in g.archivos_faltantes("/nada")
+    try:
+        Guia._desde_dict({**base, "escenas": [{"id": "1", "imagenes": ["a.jpg"], "efecto": "girar"}]})
+        raise AssertionError("efecto inválido aceptado")
+    except ErrorGuia:
+        pass
+    import tempfile  # rutas como las escribe el LLM/Google Flow se resuelven a los archivos reales
+    with tempfile.TemporaryDirectory() as t:
+        for r in ("imagenes/IMG_01_2dc25936.jpg", "imagenes/Logo.png", "voz/01_gancho.mp3", "musica/Surrender.mp3", "f.ttf"):
+            os.makedirs(os.path.dirname(os.path.join(t, r)), exist_ok=True)
+            open(os.path.join(t, r), "w").close()
+        with open(os.path.join(t, "guia.json"), "w") as f:
+            json.dump({**base, "musica": {"archivo": "musica/largo02.mp3"}, "escenas": [
+                {"id": "1", "voz": "01_gancho.mp3", "imagenes": ["imagenes/IMG_01.png"]},
+                {"id": "2", "voz": None, "duracion": 2, "imagenes": ["imagenes/Logo.png"]}]}, f)
+        g = Guia.cargar(os.path.join(t, "guia.json"))
+        assert g.archivos_faltantes(t) == [], g.archivos_faltantes(t)
+        assert g.escenas[0].medios[0].archivo == "imagenes/IMG_01_2dc25936.jpg" and g.escenas[0].voz == "voz/01_gancho.mp3"
+    print("OK guia")

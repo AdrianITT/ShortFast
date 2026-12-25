@@ -1,0 +1,26 @@
+#!/bin/bash
+# Renderiza el video largo en segundo plano, mostrando el progreso.
+# El log queda donde lo lee la API (/largo/estado), así el panel y n8n ven el mismo estado.
+# Uso: render-largo largo_01_tema
+source "$(dirname "$(readlink -f "$0")")/_comun.sh"
+
+NOMBRE=$1
+[ -z "$NOMBRE" ] && { echo "Uso: render-largo <nombre>"; exit 1; }
+[[ "$NOMBRE" =~ ^[A-Za-z0-9_-]+$ ]] || { echo "❌ Nombre inválido"; exit 1; }
+[ -f "$PROYECTOS_LARGOS/$NOMBRE/guia.json" ] || { echo "❌ No existe $PROYECTOS_LARGOS/$NOMBRE/guia.json (usa guia-largo)"; exit 1; }
+
+LOGS="$SALIDA_LARGOS/logs"
+mkdir -p "$LOGS"
+LOG="$LOGS/$NOMBRE.log"
+export RAIZ API_CONTENEDOR
+# render_largo.py revisa la guía y los archivos antes de empezar; si falta algo, sale con error en el log
+nohup bash -c '
+  source "$RAIZ/comandos/_comun.sh"
+  en_api python /app/render_largo.py "$1"
+  echo "__EXIT__=$?"
+' _ "$NOMBRE" > "$LOG" 2>&1 &
+
+echo "🎬 Render iniciado. Log: $LOG"
+echo "   (Ctrl+C solo deja de mostrar el progreso, el render sigue)"
+sleep 1
+tail -f "$LOG"

@@ -7,9 +7,9 @@
 
   {# 1. subir (o reutilizar) la grabación y decir cuántos audios salen #}
   <section class="seccion">
-    <form method="post" action="/proyecto/{{ nombre }}/voces/cortar" enctype="multipart/form-data">
+    <form method="post" action="{{ base }}/proyecto/{{ nombre }}/voces/cortar" enctype="multipart/form-data">
       <p class="ayuda" style="margin-top:0">Sube tu grabación completa y la corto en un audio por escena usando las pausas.
-        Deja una pausa clara (medio segundo o más) entre escena y escena. ¿Prefieres voces generadas? <a href="/proyecto/{{ nombre }}/voces">Generar voces</a></p>
+        Deja una pausa clara (medio segundo o más) entre escena y escena. ¿Prefieres voces generadas? <a href="{{ base }}/proyecto/{{ nombre }}/voces">Generar voces</a></p>
       <label class="zona" data-manual style="margin-top:.6rem">
         <input type="file" name="grabacion" accept="audio/*" {% if not hay_grabacion %}required{% endif %}>
         <span class="texto-zona">{{ "Ya hay una grabación subida; elige otra solo si quieres cambiarla" if hay_grabacion else "Elegir o soltar la grabación (mp3, wav, m4a…)" }}</span>
@@ -46,9 +46,9 @@
       {% for a in propuesta.avisos %}<p class="aviso">{{ a }}</p>{% endfor %}
       <p class="ayuda" style="margin-top:0">Grabación de {{ "%.1f"|format(propuesta.duracion) }} s · {{ propuesta.pausas }} pausa(s) detectadas.
         Escucha cada tramo con ▶ y corrige los segundos si hace falta.</p>
-      <audio id="grabacion" preload="metadata" src="/proyecto/{{ nombre }}/voces/grabacion"></audio>
+      <audio id="grabacion" preload="metadata" src="{{ base }}/proyecto/{{ nombre }}/voces/grabacion"></audio>
 
-      <form method="post" action="/proyecto/{{ nombre }}/voces/cortar/guardar">
+      <form method="post" action="{{ base }}/proyecto/{{ nombre }}/voces/cortar/guardar">
         <div class="tabla-contenedor">
           <table class="pistas tramos">
             <thead><tr><th><span class="visualmente-oculto">Escuchar</span></th><th>Archivo</th><th>Inicio (s)</th><th>Fin (s)</th><th>Dura</th></tr></thead>

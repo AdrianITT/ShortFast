@@ -16,6 +16,10 @@ CATEGORIAS = {
     "fuentes": ({".ttf", ".otf"}, 10 * 1024 * 1024),
     "voz": ({".mp3"}, 25 * 1024 * 1024),
 }
+# video largo: además, clips de video (el archivo entero pasa por memoria al subirlo: de ahí el tope)
+CATEGORIAS_LARGO = {"imagenes": CATEGORIAS["imagenes"],
+                    "clips": ({".mp4", ".mov", ".webm", ".mkv"}, 200 * 1024 * 1024),
+                    **{c: v for c, v in CATEGORIAS.items() if c != "imagenes"}}
 
 
 class ErrorArchivo(Exception):
@@ -23,8 +27,9 @@ class ErrorArchivo(Exception):
 
 
 class GestorArchivos:
-    def __init__(self, carpeta_proyectos):
+    def __init__(self, carpeta_proyectos, categorias=CATEGORIAS):
         self.carpeta_proyectos = Path(carpeta_proyectos)
+        self.categorias = categorias
 
     def listar(self, proyecto, categoria):
         carpeta = self._carpeta(proyecto, categoria)
@@ -54,10 +59,9 @@ class GestorArchivos:
         temporal.replace(destino)
         return "guardado"
 
-    @staticmethod
-    def _validar_categoria(categoria):
+    def _validar_categoria(self, categoria):
         try:
-            return CATEGORIAS[categoria]
+            return self.categorias[categoria]
         except KeyError:
             raise ErrorArchivo(f"Categoría desconocida «{categoria}»") from None
 

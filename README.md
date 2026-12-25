@@ -166,7 +166,7 @@ Levanta, con Docker: las carpetas de datos, la API (8123), el **panel web** (809
 
 El **panel de terminal** sigue disponible fuera de Docker: `python3 -m panel` con las variables de la última sección de `.env.example`.
 
-**Comandos de shell (opcional).** Para tener `nuevo-short`, `render-short` y `guia-short` en cualquier carpeta:
+**Comandos de shell (opcional).** Para tener `nuevo-short`, `render-short`, `guia-short` y los del video largo (`nuevo-largo`, `guia-largo`, `render-largo`) en cualquier carpeta:
 
 ```bash
 ./comandos/instalar.sh        # crea enlaces en ~/.local/bin (DESTINO=~/bin ./comandos/instalar.sh para otra carpeta)

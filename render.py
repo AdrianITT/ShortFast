@@ -16,6 +16,8 @@ import sys
 import textwrap
 import time
 
+import pulido  # pulido opcional (diseño de sonido y golpes): solo actúa si guia.json trae "pulido"
+
 W, H, FPS = 1080, 1920, 30
 FRAME = 1 / FPS
 PROYECTOS = os.environ.get("PROYECTOS", "/data/proyectos")
@@ -463,14 +465,22 @@ def main():
     # 4. Audio: voces en su lugar + música con volumen por escena
     log("🎵 Mezclando voz y música...")
     audio = mezclar_audio(plan, guia, proj, total, tmp)
+
+    # 4b. Pulido opcional (whoosh, riser, impacto, zoom/sacudida/destello): sin "pulido" no hace nada
+    pulidor = pulido.Pulidor.desde_guia(guia, plan, tmp, W, H)
+    if pulidor:
+        log(f"✨ Pulido: {pulidor.resumen()}")
+        audio = pulidor.mezclar_audio(audio, tmp)
     audio = normalizar_audio(audio, tmp, guia.get("lufs", -14))
 
     # 5. Exportar
     final = os.path.join(SALIDA, f"{nombre}.mp4")
     log("📦 Exportando...")
-    run(["ffmpeg", "-y", "-i", video, "-i", audio, "-map", "0:v", "-map", "1:a",
-         "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest",
-         "-movflags", "+faststart", final])
+    vf = pulidor.filtro_video() if pulidor else None
+    video_args = (["-vf", vf, "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p"]
+                  if vf else ["-c:v", "copy"])
+    run(["ffmpeg", "-y", "-i", video, "-i", audio, "-map", "0:v", "-map", "1:a"] + video_args +
+        ["-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", final])
 
     log(f"\n✅ Listo: {final}")
     log(f"   Duración: {duracion(final):.1f}s | Tardó: {(time.time() - t_ini) / 60:.1f} min")

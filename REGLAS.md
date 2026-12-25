@@ -4,7 +4,7 @@
 
 ## 1. Código
 1. El código de los shorts 9:16 **no se modifica**: `main.py`, `guia_ia.py`, `generar_guia.py`. **Excepción (2026-10-02, decisión del usuario): `render.py` puede modificarse para mejorar la calidad de los shorts**, siempre con copia de seguridad, re-render de un short antes y después, y comparación de que no cambia nada que no deba.
-2. El video largo es un pipeline paralelo, con archivos, endpoints y carpetas propios (`render_largo.py`, `guia_largo_ia.py`, `/largo/*`, `/data/proyectos_largos/`).
+2. El video largo es un pipeline paralelo, con archivos, endpoints y carpetas propios (`render_largo.py`, `largo/`, `api_largo.py`, `/largo/*`, `/data/proyectos_largos/`). La API arranca desde `api.py` (shorts de `main.py` + rutas `/largo/*`), así `main.py` no se toca.
 3. Las utilidades genéricas (`duracion`, `run`, logs/estado, transiciones) se **copian**, no se importan.
 4. Shorts y video largo son producciones independientes.
 

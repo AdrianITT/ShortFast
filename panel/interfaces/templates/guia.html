@@ -7,25 +7,50 @@
   {% if mensaje %}
     <div class="siguiente">
       <span>{{ mensaje }}</span>
-      {% if guia_json %}<a class="boton" href="/proyecto/{{ nombre }}/render">Siguiente: renderizar</a>{% endif %}
+      {% if guia_json %}<a class="boton" href="{{ base }}/proyecto/{{ nombre }}/render">Siguiente: renderizar</a>{% endif %}
     </div>
   {% endif %}
 
+  {% if largo %}
   <section class="seccion">
-    <form method="post" action="/proyecto/{{ nombre }}/guia/borrador">
+    <form method="post" action="{{ base }}/proyecto/{{ nombre }}/guia/generar-local"
+          {% if guia_json %}onsubmit="return confirm('Se reemplaza la guía actual (queda una copia en guia_anterior.json). ¿Seguir?')"{% endif %}>
+      <p class="ayuda">Arma la guía desde los nombres de archivo: una escena por voz (<code>voz/001.mp3</code>) con sus imágenes y clips (<code>001_a.jpg</code>, <code>001_b.mp4</code>), en orden de letra. Sin textos en pantalla: añádelos abajo.</p>
+      <div class="fila">
+        <button type="submit">{{ "Volver a armar desde los archivos" if guia_json else "Armar guía desde los archivos" }}</button>
+        <button class="secundario" type="submit" formaction="{{ base }}/proyecto/{{ nombre }}/guia/generar-ia"
+                title="Igual, y Gemini añade textos, efectos, transiciones y volumen. Necesita guion.md («001 | texto»)">Armar con IA</button>
+      </div>
+      <p class="ayuda">«Armar con IA» lee <code>guion.md</code> (una línea por tramo: <code>001 | texto de la voz || texto en pantalla opcional</code>, y <code>## Capítulo</code>). Tarda 1-3 min; si se corta, al repetir sigue donde iba.</p>
+    </form>
+  </section>
+  <section class="seccion">
+    <form method="post" action="{{ base }}/proyecto/{{ nombre }}/guia/borrador">
+      <label for="borrador"><strong>Guía</strong> <small class="estado"><code>guia.json</code></small></label>
+      <p class="ayuda">Edítala a mano para añadir textos, efectos o transiciones (formato en <code>FORMATO_VIDEO_LARGO.md</code>). Se valida el JSON antes de guardar; el resto se revisa al renderizar.</p>
+      <textarea id="borrador" name="texto" rows="24" spellcheck="false" style="width:100%; font-family: monospace; margin-top:.5rem">{{ borrador }}</textarea>
+      <div class="fila"><button class="secundario" type="submit">Guardar guía</button></div>
+    </form>
+  </section>
+  {% else %}
+  <section class="seccion">
+    <form method="post" action="{{ base }}/proyecto/{{ nombre }}/guia/borrador">
       <label for="borrador"><strong>Borrador</strong> <small class="estado"><code>guia_borrador.json</code></small></label>
       <p class="ayuda">JSON con claves como «2A», «OUTRO» o «MUSICA». Al generar la guía se enlaza con los archivos reales del proyecto. Se valida antes de guardar.</p>
       <textarea id="borrador" name="texto" rows="18" spellcheck="false" style="width:100%; font-family: monospace; margin-top:.5rem">{{ borrador }}</textarea>
       <div class="fila">
         <button class="secundario" type="submit">Guardar borrador</button>
         <span class="empuje"></span>
-        <button type="submit" formaction="/proyecto/{{ nombre }}/guia/generar-local">Guardar y generar guía</button>
-        <button class="secundario" type="submit" formaction="/proyecto/{{ nombre }}/guia/generar-ia" formnovalidate
+        <button type="submit" formaction="{{ base }}/proyecto/{{ nombre }}/guia/generar-local">Guardar y generar guía</button>
+        <button class="secundario" type="submit" formaction="{{ base }}/proyecto/{{ nombre }}/guia/generar-ia" formnovalidate
                 title="Usa Gemini a partir de guia.md; no usa el borrador">Generar con IA</button>
       </div>
     </form>
   </section>
 
+  {% endif %}
+
+  {% if not largo %}
   <section class="seccion">
     {% if guia_json %}
       <details>
@@ -36,4 +61,5 @@
       <p class="vacio"><strong>Guía final:</strong> aún no hay. Genérala con los botones de arriba.</p>
     {% endif %}
   </section>
+  {% endif %}
 {% endblock %}

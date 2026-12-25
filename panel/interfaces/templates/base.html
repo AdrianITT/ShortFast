@@ -199,6 +199,7 @@
     .ayuda { font-size: .8rem; color: var(--texto-suave); margin: .35rem 0 0; }
     #log { max-height: 55vh; overflow-y: auto; }
     video.vista { display: block; max-width: 100%; height: 70vh; aspect-ratio: 9 / 16; background: #000; border-radius: var(--radio); margin: .75rem auto; }
+    video.vista.horizontal { width: 100%; height: auto; aspect-ratio: 16 / 9; }
 
     .visualmente-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   </style>
@@ -208,7 +209,8 @@
   <header class="barra">
     <a class="marca" href="/">ffmpeg-api</a>
     <nav aria-label="Principal">
-      <a href="/" {% if ruta == "/" or ruta.startswith("/proyecto") %}aria-current="page"{% endif %}>Proyectos</a>
+      <a href="/" {% if ruta == "/" or ruta.startswith("/proyecto") %}aria-current="page"{% endif %}>Shorts</a>
+      {% if hay_largo %}<a href="/largo/" {% if ruta.startswith("/largo") %}aria-current="page"{% endif %}>Videos largos</a>{% endif %}
       <a href="/biblioteca" {% if ruta.startswith("/biblioteca") %}aria-current="page"{% endif %}>Biblioteca de música</a>
       {% if hay_clonador %}<a href="/voces-propias" {% if ruta.startswith("/voces-propias") %}aria-current="page"{% endif %}>Mis voces</a>{% endif %}
     </nav>
